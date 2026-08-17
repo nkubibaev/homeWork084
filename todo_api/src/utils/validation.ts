@@ -3,6 +3,8 @@ export interface Credentials {
     password: string;
 }
 
+export type TaskStatus = 'new' | 'in_progress' | 'complete';
+
 export const getCredentials = (body: unknown): Credentials | null => {
     if (!body || typeof body !== 'object') {
         return null;
@@ -27,4 +29,12 @@ export const getCredentials = (body: unknown): Credentials | null => {
         username: trimmedUsername,
         password,
     };
+};
+
+export const isTaskStatus = (value: unknown): value is TaskStatus => {
+    return (
+        value === 'new'
+        || value === 'in_progress'
+        || value === 'complete'
+    );
 };

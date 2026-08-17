@@ -1,6 +1,8 @@
 import express from 'express';
 import Task from '../models/Task.js';
 import auth, { type AuthRequest } from '../middleware/auth.js';
+import { isTaskOwner } from '../utils/task.js';
+import { isTaskStatus } from '../utils/validation.js';
 
 const router = express.Router();
 
@@ -63,7 +65,7 @@ router.put('/:id', async (req: AuthRequest, res) => {
             });
         }
 
-        if (task.user.toString() !== req.user!.id) {
+        if (!isTaskOwner(task, req)) {
             return res.status(403).json({
                 error: 'You can edit only your tasks',
             });
@@ -85,10 +87,7 @@ router.put('/:id', async (req: AuthRequest, res) => {
             });
         }
 
-        if (
-            status !== undefined
-            && !['new', 'in_progress', 'complete'].includes(status)
-        ) {
+        if (status !== undefined && !isTaskStatus(status)) {
             return res.status(400).json({
                 error: 'Invalid status',
             });
@@ -128,7 +127,7 @@ router.delete('/:id', async (req: AuthRequest, res) => {
             });
         }
 
-        if (task.user.toString() !== req.user!.id) {
+        if (!isTaskOwner(task, req)) {
             return res.status(403).json({
                 error: 'You can delete only your tasks',
             });
