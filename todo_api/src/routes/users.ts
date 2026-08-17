@@ -2,24 +2,21 @@ import express from 'express';
 import bcrypt from 'bcrypt';
 import { randomUUID } from 'node:crypto';
 import User from '../models/User.js';
+import { getCredentials } from '../utils/validation.js';
 
 const router = express.Router();
 
 router.post('/', async (req, res) => {
     try {
-        const username: string = typeof req.body.username === 'string'
-            ? req.body.username.trim()
-            : '';
+        const credentials = getCredentials(req.body);
 
-        const password: string = typeof req.body.password === 'string'
-            ? req.body.password
-            : '';
-
-        if (!username || !password.trim()) {
+        if (!credentials) {
             return res.status(400).json({
                 error: 'Username and password are required',
             });
         }
+
+        const { username, password } = credentials;
 
         const existingUser = await User.findOne({ username });
 
@@ -52,5 +49,49 @@ router.post('/', async (req, res) => {
     }
 });
 
+router.post('/sessions', async (req, res) => {
+    try {
+        const credentials = getCredentials(req.body);
+
+        if (!credentials) {
+            return res.status(400).json({
+                error: 'Username and password are required',
+            });
+        }
+
+        const { username, password } = credentials;
+
+        const user = await User.findOne({ username });
+
+        if (!user) {
+            return res.status(400).json({
+                error: 'Username or password incorrect',
+            });
+        }
+
+        const correctPassword = await bcrypt.compare(
+            password,
+            user.password,
+        );
+
+        if (!correctPassword) {
+            return res.status(400).json({
+                error: 'Username or password incorrect',
+            });
+        }
+
+        return res.json({
+            id: user._id,
+            username: user.username,
+            token: user.token,
+        });
+    } catch (error) {
+        console.error(error);
+
+        return res.status(500).json({
+            error: 'Server error',
+        });
+    }
+});
 
 export default router;
