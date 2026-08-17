@@ -17,8 +17,25 @@ interface UserState {
     logout: () => void;
 }
 
+const USER_STORAGE_KEY = 'todo_user';
+
+const getStoredUser = (): User | null => {
+    const storedUser = localStorage.getItem(USER_STORAGE_KEY);
+
+    if (!storedUser) {
+        return null;
+    }
+
+    try {
+        return JSON.parse(storedUser) as User;
+    } catch {
+        localStorage.removeItem(USER_STORAGE_KEY);
+        return null;
+    }
+};
+
 export const useUserStore = create<UserState>((set) => ({
-    user: null,
+    user: getStoredUser(),
     loading: false,
     error: null,
 
@@ -33,6 +50,11 @@ export const useUserStore = create<UserState>((set) => ({
                 username,
                 password,
             });
+
+            localStorage.setItem(
+                USER_STORAGE_KEY,
+                JSON.stringify(response.data),
+            );
 
             set({
                 user: response.data,
@@ -68,6 +90,11 @@ export const useUserStore = create<UserState>((set) => ({
                 password,
             });
 
+            localStorage.setItem(
+                USER_STORAGE_KEY,
+                JSON.stringify(response.data),
+            );
+
             set({
                 user: response.data,
                 loading: false,
@@ -91,6 +118,8 @@ export const useUserStore = create<UserState>((set) => ({
     },
 
     logout: () => {
+        localStorage.removeItem(USER_STORAGE_KEY);
+
         set({
             user: null,
             error: null,
