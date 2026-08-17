@@ -4,11 +4,13 @@ import './models/User.js';
 import './models/Task.js';
 import usersRouter from './routes/users.js';
 import tasksRouter from './routes/tasks.js';
+import cors from 'cors';
 
 const app = express();
 const port = 8000;
 const mongo_url = 'mongodb://127.0.0.1:27017/todo_app';
 
+app.use(cors());
 app.use(express.json());
 app.use('/users', usersRouter);
 app.use('/tasks', tasksRouter);
