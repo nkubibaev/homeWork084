@@ -21,6 +21,13 @@ interface TaskState {
         title: string,
         description: string,
     ) => Promise<void>;
+    updateTask: (
+        id: string,
+        title: string,
+        description: string,
+        status: TaskStatus,
+    ) => Promise<void>;
+    deleteTask: (id: string) => Promise<void>;
 }
 
 export const useTaskStore = create<TaskState>((set) => ({
@@ -77,6 +84,80 @@ export const useTaskStore = create<TaskState>((set) => ({
             }));
         } catch (error) {
             let message = 'Failed to create task';
+
+            if (axios.isAxiosError(error)) {
+                const serverMessage = error.response?.data?.error;
+
+                if (typeof serverMessage === 'string') {
+                    message = serverMessage;
+                }
+            }
+
+            set({
+                loading: false,
+                error: message,
+            });
+        }
+    },
+
+    updateTask: async ( id, title, description, status) => {
+        set({
+            loading: true,
+            error: null,
+        });
+
+        try {
+            const response = await api.put<Task>( `/tasks/${id}`,
+                {
+                    title,
+                    description,
+                    status,
+                },
+            );
+
+            set((state) => ({
+                tasks: state.tasks.map((task) =>
+                    task._id === id
+                        ? response.data
+                        : task,
+                ),
+                loading: false,
+            }));
+        } catch (error) {
+            let message = 'Failed to update task';
+
+            if (axios.isAxiosError(error)) {
+                const serverMessage = error.response?.data?.error;
+
+                if (typeof serverMessage === 'string') {
+                    message = serverMessage;
+                }
+            }
+
+            set({
+                loading: false,
+                error: message,
+            });
+        }
+    },
+
+    deleteTask: async (id) => {
+        set({
+            loading: true,
+            error: null,
+        });
+
+        try {
+            await api.delete(`/tasks/${id}`);
+
+            set((state) => ({
+                tasks: state.tasks.filter(
+                    (task) => task._id !== id,
+                ),
+                loading: false,
+            }));
+        } catch (error) {
+            let message = 'Failed to delete task';
 
             if (axios.isAxiosError(error)) {
                 const serverMessage = error.response?.data?.error;
